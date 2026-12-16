@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>HWForge · Мастерская</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="icon" href="data:," />
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <b class="brand"><i>H</i> HWForge</b
+        ><span class="quiet">Инженерная мастерская</span
+        ><button id="history">Мои проекты</button
+        ><button class="primary" id="new">＋ Новый проект</button>
+      </nav>
+    </header>
+    <main>
+      <p id="error" role="alert" hidden></p>
+      <section id="home">
+        <div class="eyebrow">01 / ЗАДАНИЕ</div>
+        <h1>Что соберём?</h1>
+        <form id="form" class="grid">
+          <div class="card">
+            <div class="modes">
+              <label
+                ><input
+                  type="radio"
+                  name="mode"
+                  value="demo"
+                  checked
+                />Демо</label
+              ><label
+                ><input type="radio" name="mode" value="ai" />Локально</label
+              ><label
+                ><input type="radio" name="mode" value="cloud" />Ollama
+                Cloud</label
+              ><label
+                ><input
+                  type="radio"
+                  name="mode"
+                  value="router"
+                />OpenRouter</label
+              >
+            </div>
+            <p id="hint"></p>
+            <label
+              >Название проекта<input
+                name="name"
+                required
+                maxlength="72"
+                value="Сигнализатор сухой почвы"
+            /></label>
+            <label
+              >Техническое задание<textarea
+                required
+                minlength="3"
+                maxlength="2000"
+                name="brief"
+                rows="3"
+              >
+Включать индикатор, когда почва высыхает. Исключить мигание около порога срабатывания.</textarea>
+            </label>
+            <div id="demo">
+              <div class="pair">
+                <label
+                  >Датчик<select name="profile">
+                    <option value="soil">Влажность почвы</option>
+                    <option value="light">Освещённость</option>
+                    <option value="temp">Температура</option>
+                    <option value="custom">Свой сигнал 0–5 В</option>
+                  </select></label
+                ><label
+                  >Включать при сигнале<select name="direction">
+                    <option value="high">Выше порога или равном</option>
+                    <option value="low">Ниже порога или равном</option>
+                  </select></label
+                >
+              </div>
+              <div class="pair">
+                <label
+                  >Порог АЦП · 1–1022<input
+                    type="number"
+                    name="level"
+                    value="630"
+                    min="1"
+                    max="1022"
+                    required /></label
+                ><label
+                  >Гистерезис · 1–250<input
+                    name="delta"
+                    type="number"
+                    min="1"
+                    max="250"
+                    value="50"
+                    required
+                /></label>
+              </div>
+              <details>
+                <summary>Выводы и размеры панели</summary>
+                <div class="pair" id="sizes"></div>
+              </details>
+              <label class="check"
+                ><input type="checkbox" checked name="fault" />Внести учебную
+                ошибку в прошивку для ревью</label
+              >
+            </div>
+            <div id="ai" hidden>
+              <label
+                ><span id="modelLabel">Модель Ollama</span
+                ><input name="model" maxlength="88" /></label
+              ><label class="check" id="consent" hidden
+                ><input type="checkbox" name="consent" /><span
+                  id="permission"
+                ></span
+              ></label>
+            </div>
+            <button class="primary wide" id="submit">Создать проект →</button>
+          </div>
+          <aside>
+            <div id="board">
+              <div class="row">
+                <b>Arduino Nano</b><span>5 В / 10 бит</span>
+              </div>
+              <svg
+                viewBox="0 0 400 165"
+                aria-label="Датчик, контроллер и индикатор"
+              >
+                <g stroke="#b2caff" stroke-width="2" fill="none">
+                  <path d="M20 82H380M20 90H100L120 110H285L300 95H380" />
+                  <rect
+                    x="119"
+                    y="28"
+                    width="164"
+                    height="109"
+                    rx="10"
+                    fill="#133da9"
+                  />
+                  <rect x="175" y="58" width="52" height="49" fill="#0d2772" />
+                  <path
+                    stroke-width="9"
+                    stroke-dasharray="4 9"
+                    d="M135 41H270M135 124H270"
+                  />
+                  <circle cx="39" cy="82" r="23" fill="#163497" />
+                  <path d="M28 82H35L39 72L44 91L48 82H52" />
+                  <circle id="lamp" cx="354" cy="82" r="18" />
+                </g>
+                <g font-size="14" fill="white" text-anchor="middle">
+                  <text x="146" y="87" id="inPin" />
+                  <text x="255" y="87" id="outPin" />
+                  <text x="201" y="88">MCU</text>
+                </g>
+              </svg>
+              <div class="row"><span>Сигнал датчика</span><b id="led"></b></div>
+              <input
+                id="signal"
+                type="range"
+                min="0"
+                max="1023"
+                value="710"
+                aria-label="Сигнал датчика"
+              />
+              <div class="row">
+                <span id="thresholds"></span><b id="reading"></b>
+              </div>
+            </div>
+            <div class="card guide">
+              <h2>Как работает HWForge</h2>
+              <ol>
+                <li>Системотехник задаёт общие требования.</li>
+                <li>
+                  Три роли параллельно готовят схему, прошивку и механику.
+                </li>
+                <li>
+                  Техдокументатор объединяет результаты. Ревьюер ищет
+                  расхождения.
+                </li>
+                <li>
+                  Интегратор возвращает замечания исполнителям или выпускает
+                  ZIP.
+                </li>
+              </ol>
+              <p id="tip">
+                Подвигайте ползунок и проверьте, когда включается и гаснет
+                индикатор.
+              </p>
+            </div>
+          </aside>
+        </form>
+      </section>
+      <section hidden id="runs">
+        <div class="eyebrow">АРХИВ НА ЭТОМ КОМПЬЮТЕРЕ</div>
+        <h1>Мои проекты</h1>
+        <div class="card" id="list"></div>
+      </section>
+      <section hidden id="result">
+        <div id="tag" class="eyebrow"></div>
+        <h1 id="title"></h1>
+        <div class="row tools">
+          <span id="status"></span
+          ><button id="edit">Изменить и повторить</button
+          ><a class="primary" id="download" hidden>Скачать ZIP ↓</a>
+        </div>
+        <div class="grid report">
+          <div class="card">
+            <h2>Семь ролей</h2>
+            <div id="roles"></div>
+          </div>
+          <div class="card">
+            <div class="row tabs">
+              <button id="review">Ревью</button><button id="files">Файлы</button
+              ><button id="log">Журнал</button>
+            </div>
+            <div id="content"></div>
+          </div>
+        </div>
+      </section>
+      <footer>HWForge &nbsp; / &nbsp; Лесняк Мирослава Александровна</footer>
+    </main>
+  </body>
+</html>
